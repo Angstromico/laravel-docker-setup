@@ -1,0 +1,42 @@
+version: '3.8'
+
+services:
+  # 1. PostgreSQL Database Service (DB)
+  db:
+    image: postgres:15-alpine
+    container_name: laravel_postgres_db
+    restart: always
+    environment:
+      POSTGRES_DB: laravel_db
+      POSTGRES_USER: laravel_user
+      POSTGRES_PASSWORD: mysecretpassword
+    ports:
+      - "5432:5432" # Maps 5432 on your PC to 5432 in the container
+    volumes:
+      - postgres_data:/var/lib/postgresql/data # Persists your DB data
+
+  # 2. Laravel Application Service (App)
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile # Tells Docker to use the Dockerfile we'll create next
+    container_name: laravel_app
+    ports:
+      - "8000:80" # Maps port 8000 on your PC to the container's web server port
+    volumes:
+      - .:/var/www/html # Syncs your local project files with the container
+    depends_on:
+      - db # Ensures DB starts before the app container
+    environment:
+      # Crucial: DB_HOST must use the SERVICE NAME defined above: 'db'
+      DB_CONNECTION: pgsql
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_DATABASE: laravel_db
+      DB_USERNAME: laravel_user
+      DB_PASSWORD: mysecretpassword
+
+# 3. Docker Volumes
+volumes:
+  postgres_data:
+    driver: local
